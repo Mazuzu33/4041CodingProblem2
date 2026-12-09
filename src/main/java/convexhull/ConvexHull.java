@@ -28,7 +28,7 @@ public class ConvexHull {
      * @param points a list of points in counterclockwise order
      * @return the area of the convex polygon
      */
-    public static double calcConexAreaPolygon(List<Point> points) {
+    public static double calcConvexAreaPolygon(List<Point> points) {
         double area = 0;
         Point curPoint;
         Point nextPoint;

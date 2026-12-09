@@ -29,7 +29,7 @@ public class HullNode {
     }
 
     public HullNode getRightChild() {
-        return this.leftChild;
+        return this.rightChild;
     }
 
     public HullNode getParent() {

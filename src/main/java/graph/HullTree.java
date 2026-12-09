@@ -1,9 +1,8 @@
 package graph;
 
 import java.awt.Point;
-import java.util.List;
-import java.DOuble;
 import java.util.ArrayList;
+import java.util.List;
 
 public class HullTree {
     private HullNode root;
@@ -102,94 +101,127 @@ public class HullTree {
         }
         // If neither hull contains more than 2 points, check if they lie on the same line. If they do, the new hull is just the two end points of the line
         if (leftHull.size() <= 2 && rightHull.size() <= 2) {
-            // Check if the slope of every possible pairing of points is the same
-            boolean sameSlope = true;
-            double slope = (rightHull.get(0).getY() - leftHull.get(0).getY()) / (rightHull.get(0).getX() - leftHull.get(0).getX());
-            double curSlope;
-            for (int i = 0; i < leftHull.size(); i++) {
-                for (int j = 0; j < rightHull.size(); j++) {
-                    if (i != 0 && j != 0) {
-                        curSlope = (rightHull.get(j).getY() - leftHull.get(i).getY()) / (rightHull.get(j).getX() - leftHull.get(i).getX());
-                        if (slope != curSlope) {
-                            sameSlope = false;
-                        }
-                    }        
+            // Check if the cross product between the first point of the left hull, the first point of the right hull, and any other point is always 0
+            boolean sameLine = true;
+            for (int i = 1; i < leftHull.size(); i++) {
+                if (crossProduct(leftHull.get(0), rightHull.get(0), leftHull.get(i)) != 0) {
+                    sameLine = false;
+                }
+            }
+            for (int j = 1; j< rightHull.size(); j++) {
+                if (crossProduct(leftHull.get(0), rightHull.get(0), rightHull.get(j)) != 0) {
+                    sameLine = false;
                 }
             }
             // If the points were all on the same line, the new hull is just the two endpoints
-            if (sameSlope) {
+            if (sameLine) {
                 newHull.add(leftHull.get(0));
                 newHull.add(rightHull.get(rightHull.size() - 1));
                 return newHull;
             }
         }
         //Proceed with the merge as normal
+        // Find the index of the rightmost point on the left hull and the leftmost point on the right hull.
+        int rightmostPointIndex = 0;
+        int leftmostPointIndex = 0;
+        for (int i = 1; i < leftHull.size(); i++) {
+            if (leftHull.get(i).getX() > leftHull.get(rightmostPointIndex).getX()) {
+                rightmostPointIndex = i;
+            }
+        }
+        for (int i = 1; i < rightHull.size(); i++) {
+            if (rightHull.get(i).getX() < rightHull.get(leftmostPointIndex).getX()) {
+                leftmostPointIndex = i;
+            }
+        }
         // Create an upper and lower tangent
-        int leftUpperTangentIndex = leftHull.size() - 1;
-        int leftLowerTangentIndex = leftHull.size() - 1;
+        int leftUpperTangentIndex = rightmostPointIndex;
+        int leftLowerTangentIndex = rightmostPointIndex;
         Point leftUpperTangent = leftHull.get(leftUpperTangentIndex);
         Point leftLowerTangent = leftHull.get(leftLowerTangentIndex);
-        int rightUpperTangentIndex = 0;
-        int rightLowerTangentIndex = 0;
+        int rightUpperTangentIndex = leftmostPointIndex;
+        int rightLowerTangentIndex = leftmostPointIndex;
         Point rightUpperTangent = rightHull.get(rightUpperTangentIndex);
         Point rightLowerTangent = rightHull.get(rightLowerTangentIndex);
         // For the upper tangent
-        // Keep moving the left point counter-clockwise as long as it sits above the current tangent.
         Point nextPoint;
-        for (int i = 0; i < leftHull.size() - 1; i++) {
-            nextPoint = leftHull.get(i);
+        int nextLeftIndex = leftUpperTangentIndex + 1;
+        int nextRightIndex = rightUpperTangentIndex - 1;
+        while(true) {
+            if (nextLeftIndex == leftHull.size()) {
+                nextLeftIndex = 0;
+            }
+            if (nextRightIndex == -1) {
+                nextRightIndex = rightHull.size() - 1;
+            }
+            // Keep moving the left point counter-clockwise as long as it sits above the current tangent.
+            nextPoint = leftHull.get(nextLeftIndex);
             if (crossProduct(leftUpperTangent, rightUpperTangent, nextPoint) > 0) {
                 leftUpperTangent = nextPoint;
-                leftUpperTangentIndex = i;
+                leftUpperTangentIndex = nextLeftIndex;
+                nextLeftIndex++;
+                continue;
             }
-            else {
-                break;
-            }
-        }
-        // Keep moving the right point clockwise as long as it sits above the current tangent.
-        for (int i = rightHull.size() - 1; i > 0; i--) {
-            nextPoint = rightHull.get(i);
+            nextPoint = rightHull.get(nextRightIndex);
             if (crossProduct(leftUpperTangent, rightUpperTangent, nextPoint) > 0) {
                 rightUpperTangent = nextPoint;
-                rightUpperTangentIndex = i;
+                rightUpperTangentIndex = nextRightIndex;
+                nextRightIndex--;
+                continue;
             }
-            else {
-                break;
-            }
+            break;
         }
         // For the lower tangent
         // Keep moving the left point clockwise as long as it sits below the current tangent.
-        for (int i = leftHull.size() - 2; i >= 0; i--) {
-            nextPoint = leftHull.get(i);
+        // Keep moving the right point counter-clockwise as long as it sits below the current tangent.
+        nextLeftIndex = leftLowerTangentIndex - 1;
+        nextRightIndex = rightLowerTangentIndex + 1;
+        while(true) {
+            if (nextLeftIndex == -1) {
+                nextLeftIndex = leftHull.size() - 1;
+            }
+            if (nextRightIndex == rightHull.size()) {
+                nextRightIndex = 0;
+            }
+            // Keep moving the left point counter-clockwise as long as it sits above the current tangent.
+            nextPoint = leftHull.get(nextLeftIndex);
             if (crossProduct(leftLowerTangent, rightLowerTangent, nextPoint) < 0) {
                 leftLowerTangent = nextPoint;
-                leftLowerTangentIndex = i;
+                leftLowerTangentIndex = nextLeftIndex;
+                nextLeftIndex--;
+                continue;
             }
-            else {
-                break;
-            }
-        }
-        // Keep moving the right point counter-clockwise as long as it sits below the current tangent.
-        for (int i = 1; i < rightHull.size(); i++) {
-            nextPoint = rightHull.get(i);
+            nextPoint = rightHull.get(nextRightIndex);
             if (crossProduct(leftLowerTangent, rightLowerTangent, nextPoint) < 0) {
                 rightLowerTangent = nextPoint;
-                rightLowerTangentIndex = i;
+                rightLowerTangentIndex = nextRightIndex;
+                nextRightIndex++;
+                continue;
             }
-            else {
-                break;
-            }
+            break;
         }
         // Construct the merged hull, which are the points of the left hull from the left upper tangent point to the left lower tangent point, counter-clockwise,
         // and the points of the right hull from the lower right tangent point to the upper right tangentpoint, counter-clockwise
-        for (int i = leftUpperTangentIndex; i <= leftLowerTangentIndex; i++) {
-            newHull.add(leftHull.get(i));
+        int curIndex = leftUpperTangentIndex;
+        while (curIndex != leftLowerTangentIndex) {
+            newHull.add(leftHull.get(curIndex));
+            curIndex++;
+            curIndex = curIndex % leftHull.size();
         }
-        for (int i = rightLowerTangentIndex + 1; i < rightUpperTangentIndex; i++) {
-            newHull.add(rightHull.get(i));
+        newHull.add(leftHull.get(leftLowerTangentIndex));
+        curIndex = rightLowerTangentIndex;
+        while (curIndex != rightUpperTangentIndex) {
+            newHull.add(rightHull.get(curIndex));
+            curIndex++;
+            curIndex = curIndex % rightHull.size();
         }
+        newHull.add(rightHull.get(rightUpperTangentIndex));
         // Get rid of any points which are collinear in the new hull
         for (int i = 0; i < newHull.size(); i++) {
+            // Stop runnning collinearity check if there are only two or fewer points
+            if (newHull.size() <= 2) {
+                break;
+            }
             // Get the index of the previous and next points
             int prevIndex = i - 1;
             int nextIndex = i + 1;
@@ -204,9 +236,8 @@ public class HullTree {
                 newHull.remove(i);
                 i--;
             }
-        return newHull;
         }
-
+        return newHull;
     }
     /**
      * Computes the cross product of theree points.

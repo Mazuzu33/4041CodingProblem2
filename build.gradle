@@ -2,6 +2,10 @@ plugins {
     id 'application'
 }
 
+application {
+    mainClass = 'app.Application' 
+}
+
 repositories {
     mavenCentral()
 }
