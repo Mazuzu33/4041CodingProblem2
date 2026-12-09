@@ -3,7 +3,7 @@ plugins {
 }
 
 application {
-    mainClass = 'app.Application' 
+    mainClass = 'application.Application' 
 }
 
 repositories {
