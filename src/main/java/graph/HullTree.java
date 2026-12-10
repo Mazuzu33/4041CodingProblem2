@@ -14,8 +14,53 @@ public class HullTree {
         root = new HullNode(null, null, null);
     }
 
+    /**
+     * Returns a deep copy of a hull tree.
+     */
+    public HullTree copyHullTree() {
+        HullTree newHullTree = new HullTree();
+        newHullTree.setRoot(copyNodes(null, root));
+        return newHullTree;
+    }
+
+    /**
+     * Helper method for copyHullTree that copies nodes.
+     * 
+     * @param parentCopyNode the parent of the copy node
+     * @param originalNode the original node to be copied
+     */
+    public HullNode copyNodes(HullNode parentCopyNode, HullNode originalNode) {
+        // Create a new copy of the node
+        HullNode copyNode = new HullNode(null, null, null);
+        // Copy the list of points
+        List<Point> copyHull = copyNode.getHull();
+        List<Point> originalHull = originalNode.getHull();
+        for (Point originalPoint : originalHull) {
+            copyHull.add(new Point(originalPoint));
+        }
+        copyNode.setHull(copyHull);
+        //Copy the parent relationship
+        copyNode.setParent(parentCopyNode);
+        //Copy the left and right child relationship
+        HullNode leftNode = null;
+        HullNode rightNode = null;
+        if (originalNode.getLeftChild() != null) {
+            leftNode = copyNodes(copyNode, originalNode.getLeftChild());
+        }
+        if (originalNode.getRightChild() != null) {
+            rightNode = copyNodes(copyNode, originalNode.getRightChild());
+        }
+        copyNode.setLeftChild(leftNode);
+        copyNode.setRightChild(rightNode);
+        return copyNode;
+    }
+
     public HullNode getRoot() {
         return root;
+    }
+
+    public void setRoot(HullNode root) {
+        this.root = root;
     }
 
     /** 
@@ -249,5 +294,63 @@ public class HullTree {
      */
     public double crossProduct(Point a, Point b, Point c) {
         return (b.getX() - a.getX()) * (c.getY() - a.getY()) - (b.getY() - a.getY()) * (c.getX() - a.getX());
+    }
+
+    /**
+     * Recomputes the hulls of all nodes that contained the point.
+     * 
+     * @param point the point
+     */
+    public void recomputeHulls(Point point) {
+        // Find the leaf node associated with the point and delete it
+        HullNode leaf = findLeaf(root, point);
+        if (leaf == null) {
+            return;
+        }
+        leaf.setHull(new ArrayList<>());
+        // Remerge every hull that used the associated point
+        HullNode parent = leaf.getParent();
+        while (parent != null) {
+            List<Point> newHull = merge(parent.getLeftChild().getHull(), parent.getRightChild().getHull());
+            parent.setHull(newHull);
+            parent = parent.getParent();
+        }
+    }
+
+    /**
+     * Helper method for recompute hulls that finds a leaf node.
+     * 
+     * @param node the starting node
+     * @param point the point the leaf node contains
+     * @return the associated leaf node
+     */
+    public HullNode findLeaf(HullNode node, Point point) {
+        // If on a leaf node, check if it contains the correct point
+        if (node.getLeftChild() == null && node.getRightChild() == null) {
+            if (node.getHull().isEmpty()) {
+                return null;
+            }
+            else if (point.getX() == node.getHull().get(0).getX() && point.getY() == node.getHull().get(0).getY()) {
+                return node;
+            }
+            else {
+                return null;
+            }
+        }
+        //Recursively call on left and right child nodes
+        HullNode result = null;
+        if (node.getLeftChild() != null) {
+            result = findLeaf(node.getLeftChild(), point);
+            if (result != null) {
+                return result;
+            }
+        }
+        if (node.getRightChild() != null) {
+            result = findLeaf(node.getRightChild(), point);
+            if (result != null) {
+                return result;
+            }
+        }
+        return result;
     }
 }

@@ -7,19 +7,58 @@ import java.util.List;
 import graph.HullTree;
 
 public class ConvexHull {
-    public static List<Point> runConvexHull(List<Point> points) {
+    public static String runConvexHull(List<Point> points) {
+        String result = "";
         //If there are less than 3 points, then there is no convex hull
         if (points.size() < 3) {
-            return null;
+            return "No hull possible\n";
         }
         // Sorts points in ascending x coordinate. If x coordinate is tied, sort in ascending y coordinate
         points.sort(Comparator.comparingDouble(Point::getX).thenComparingDouble(Point::getY));
         //Build the tree of hulls
-        HullTree hullTree = new HullTree();
-        hullTree.buildTree(points);
+        HullTree curHullTree = new HullTree();
+        curHullTree.buildTree(points);
         // Merge the hulls of the tree
-        hullTree.mergeHulls();
-        return hullTree.getRoot().getHull();
+        curHullTree.mergeHulls();
+        // Get the initial hull
+        List<Point> curHull = curHullTree.getRoot().getHull();
+        double curArea = calcConvexAreaPolygon(curHull);
+        result += "Initial Hull:\nArea: " + curArea + "\n" + printPoints(curHull);
+        // Remove outliers, which are classified as points that make the convex polygon 10% bigger in size
+        HullTree nextHullTree;
+        List<Point> nextHull;
+        double nextArea;
+        HullTree minHullTree = null;
+        List<Point> minHull;
+        double minArea;
+        // As long as there are more than 3 points
+        while (curHull.size() > 3) {
+            minHull = curHull;
+            minArea = Double.POSITIVE_INFINITY;
+            // Check what the area of the convex polygon would be without a point, and record the point that causes the lowest drop in area
+            for (int i = 0; i < curHull.size(); i++) {
+                nextHullTree = curHullTree.copyHullTree();
+                nextHullTree.recomputeHulls(curHull.get(i));
+                nextHull = nextHullTree.getRoot().getHull();
+                nextArea = calcConvexAreaPolygon(nextHull);
+                if (nextArea < minArea) {
+                    minArea = nextArea;
+                    minHull = nextHull;
+                    minHullTree = nextHullTree;
+                }
+            }
+            // If the area is 10% smaller than the original area, remove it and continue on
+            if (minArea <= (0.90) * curArea) {
+                curArea = minArea;
+                curHull = minHull;
+                curHullTree = minHullTree;
+                continue;
+            }
+            //No valid outliers could be found, so break out of the loop
+            break;
+        }
+        result += "Final Hull\n:\nArea: " + curArea + "\n" + printPoints(curHull);
+        return result;
     }
 
     /**
@@ -46,5 +85,24 @@ public class ConvexHull {
         return area;
     }
 
+    /**
+     * Helper method for printing out points.
+     * 
+     * @param points the list of points
+     */
+    public static String printPoints(List<Point> points) {
+        String result = "Points:";
+        Point curPoint;
+        for (int i = 0; i < points.size(); i++) {
+            curPoint = points.get(i);
+            if (i != points.size() - 1) {
+                result += String.format(" (%f, %f),", curPoint.getX(), curPoint.getY());
+            }
+            else {
+                result += String.format(" (%f, %f)", curPoint.getX(), curPoint.getY());
+            }
+        }
+        return result;
+    }
 
 }
