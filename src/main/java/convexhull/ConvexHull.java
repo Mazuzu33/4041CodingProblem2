@@ -7,6 +7,12 @@ import java.util.List;
 import graph.HullTree;
 
 public class ConvexHull {
+    /**
+     * Runs the convex hull algorithm with outlier detection.
+     * 
+     * @param points the list of points to run the algorithm on
+     * @return a string describing the initial and final convex hull
+     */
     public static String runConvexHull(List<Point> points) {
         String result = "";
         //If there are less than 3 points, then there is no convex hull
@@ -23,6 +29,10 @@ public class ConvexHull {
         // Get the initial hull
         List<Point> curHull = curHullTree.getRoot().getHull();
         double curArea = calcConvexAreaPolygon(curHull);
+        // Check if there are less than 3 points
+        if (curHull.size() < 3) {
+            return "No hull possible\n";
+        }
         result += "Initial Hull:\nArea: " + curArea + "\n" + printPoints(curHull);
         // Remove outliers, which are classified as points that make the convex polygon 10% bigger in size
         HullTree nextHullTree;
@@ -47,8 +57,8 @@ public class ConvexHull {
                     minHullTree = nextHullTree;
                 }
             }
-            // If the area is 10% smaller than the original area, remove it and continue on
-            if (minArea <= (0.90) * curArea) {
+            // If the area is 20% smaller than the original area, remove it and continue on
+            if (minArea <= (0.80) * curArea) {
                 curArea = minArea;
                 curHull = minHull;
                 curHullTree = minHullTree;
@@ -57,7 +67,7 @@ public class ConvexHull {
             //No valid outliers could be found, so break out of the loop
             break;
         }
-        result += "Final Hull\n:\nArea: " + curArea + "\n" + printPoints(curHull);
+        result += "Final Hull:\nArea: " + curArea + "\n" + printPoints(curHull);
         return result;
     }
 
@@ -96,13 +106,13 @@ public class ConvexHull {
         for (int i = 0; i < points.size(); i++) {
             curPoint = points.get(i);
             if (i != points.size() - 1) {
-                result += String.format(" (%f, %f),", curPoint.getX(), curPoint.getY());
+                result += String.format(" (%d, %d),", (int) curPoint.getX(), (int) curPoint.getY());
             }
             else {
-                result += String.format(" (%f, %f)", curPoint.getX(), curPoint.getY());
+                result += String.format(" (%d, %d)", (int) curPoint.getX(), (int) curPoint.getY());
             }
         }
-        return result;
+        return result += "\n";
     }
 
 }
